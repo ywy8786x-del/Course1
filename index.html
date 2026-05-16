@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة الرياضيات الرقمية الذكية</title>
+    <style>
+        :root {
+            --primary-color: #1a237e;
+            --accent-color: #00e676;
+            --bg-color: #f5f7fa;
+            --danger-color: #d50000;
+        }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: var(--bg-color); 
+            margin: 0; 
+            padding: 0; 
+            color: #333;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            transition: background 0.3s ease;
+        }
+        .math-header {
+            background: linear-gradient(135deg, var(--primary-color), #3949ab);
+            color: white;
+            padding: 35px 20px;
+            text-align: center;
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            position: relative; 
+            z-index: 10;
+        }
+        .math-header h1 { margin: 0; font-size: 26px; }
+        .math-header p { margin: 8px 0 0 0; opacity: 0.8; font-size: 15px; }
+
+        /* زر قائمة المثلث في أعلى اليمين داخل الهيدر */
+        .math-header-trigger {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            transition: all 0.2s ease;
+        }
+        .math-header-trigger:hover {
+            background: white;
+            color: var(--primary-color);
+            transform: scale(1.05) rotate(15deg);
+        }
+
+        .container { 
+            width: 100%;
+            max-width: 800px; 
+            margin: 0 auto 20px auto; 
+            padding: 0 20px; 
+            box-sizing: border-box; 
+            position: relative;
+            z-index: 5;
+        }
+        
+        /* تم إنزال صندوق البحث بمقدار 3 سم (حوالي 110 بكسل) للأسفل */
+        .search-box {
+            background: white;
+            padding: 6px;
+            border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+            display: flex;
+            align-items: center;
+            margin-top: 110px;
+            margin-bottom: 25px;
+        }
+        .search-box input {
+            width: 100%;
+            border: none;
+            padding: 12px 15px;
+            font-size: 16px;
+            outline: none;
+            border-radius: 50px;
+        }
+
+        .lessons-title { 
+            font-size: 20px; 
+            font-weight: bold; 
+            margin-bottom: 15px; 
+            color: var(--primary-color); 
+            background: rgba(255, 255, 255, 0.85);
+            padding: 6px 12px;
+            border-radius: 8px;
+            display: inline-block;
+            backdrop-filter: blur(5px);
+        }
+        
+        #videoList {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 20px;
+        }
+
+        .video-card { 
+            background: rgba(255, 255, 255, 0.95); 
+            padding: 18px; 
+            border-radius: 15px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border-right: 6px solid var(--primary-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            backdrop-filter: blur(5px);
+        }
+        .video-card h3 { margin: 0 0 12px 0; font-size: 17px; color: #222; }
+        
+        .video-preview-container {
+            position: relative;
+            width: 100%;
+            height: 190px;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .video-preview-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.4; 
+        }
+        /* تعديل خاص لعرض غلاف الفيديو المفتوح بوضوح كامل */
+        .video-preview-container video.unlocked-preview {
+            opacity: 1.0;
+        }
+        .lock-overlay {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            gap: 8px;
+        }
+
+        .play-btn { 
+            background: linear-gradient(135deg, #00c853, #b9f6ca);
+            color: #1b5e20; 
+            border: none; 
+            padding: 12px 20px; 
+            border-radius: 25px; 
+            font-weight: bold; 
+            cursor: pointer;
+            margin-top: 15px;
+            width: 100%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            font-size: 15px;
+            transition: transform 0.2s;
+        }
+        .play-btn:hover { transform: scale(1.02); }
+        
+        /* لون زر مخصص ومميز للدرس المفعل مسبقاً */
+        .play-btn.unlocked-btn {
+            background: linear-gradient(135deg, #00e676, #00b0ff);
+            color: #fff;
+        }
+
+        .player-page { 
+            background: #000; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100vw; 
+            height: 100vh; 
+            z-index: 9999; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center;
+            align-items: center;
+        }
+        .player-header { 
+            background: rgba(0,0,0,0.85); 
+            color: white; 
+            padding: 15px 25px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            width: 100%;
+            box-sizing: border-box;
+            position: absolute;
+            top: 0;
+            z-index: 10000;
+        }
+        .real-video { 
+            width: 100%; 
+            height: 100%; 
+            max-width: 100%;
+            max-height: 100%;
+            background: #000; 
+            object-fit: contain; 
+        }
+
+        .admin-page { background: #fff; padding: 25px; border-radius: 20px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); margin-top: 20px; border: 2px solid var(--danger-color); }
+        .admin-page h2 { color: var(--danger-color); margin-top: 0; font-size: 22px; text-align: center;}
+        .form-group input, .form-group select { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
+        
+        .admin-select-wrapper { display: flex; gap: 8px; margin-bottom: 12px; }
+        .admin-select-wrapper select { margin-bottom: 0; flex: 1; }
+        .delete-video-btn { background: var(--danger-color); color: white; border: none; padding: 0 15px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; }
+
+        .file-input-label {
+            display: block; background: #eee; border: 2px dashed #bbb; padding: 15px; text-align: center; border-radius: 8px; cursor: pointer; margin-bottom: 12px; font-weight: bold; color: #333;
+        }
+        
+        .admin-btn { background-color: var(--danger-color); color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px;}
+        .gen-btn { background-color: #2979ff; color: white; border: none; padding: 10px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; margin-bottom: 15px;}
+        
+        .key-item { background: #f5f5f5; padding: 10px; border-radius: 6px; margin-bottom: 5px; font-size: 14px; display: flex; justify-content: space-between; align-items: center;}
+        
+        .key-actions { display: flex; gap: 5px; }
+        .copy-key-btn { background: #2979ff; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; }
+        .delete-key-btn { background: var(--danger-color); color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; }
+
+        /* بطاقة التواصل المتطورة جداً والحديثة في أعلى القائمة الجانبية */
+        .contact-container-top {
+            background: linear-gradient(135deg, rgba(26, 35, 126, 0.05), rgba(57, 73, 171, 0.08));
+            border: 1px solid rgba(26, 35, 126, 0.1);
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        .contact-container-top p {
+            margin: 0 0 10px 0;
+            font-size: 13px;
+            color: #555;
+            font-weight: 500;
+        }
+        .contact-btn-modern {
+            background: linear-gradient(135deg, #25d366, #128c7e);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            width: 100%;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 10px rgba(37, 211, 102, 0.3);
+            transition: all 0.2s ease;
+        }
+        .contact-btn-modern:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(37, 211, 102, 0.4);
+        }
+
+        /* تعديل الأبعاد والاتجاه لتظهر القائمة من اليمين (Right) بدلاً من اليسار */
+        .side-menu {
+            position: fixed;
+            top: 0;
+            right: -300px; 
+            left: auto;
+            width: 280px;
+            height: 100%;
+            background: white;
+            box-shadow: -4px 0 15px rgba(0,0,0,0.2);
+            z-index: 1000;
+            transition: right 0.3s ease; 
+            padding: 25px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .side-menu.open { right: 0; } 
+        .side-menu h3 { color: var(--primary-color); margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; font-size: 18px; }
+        
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.4);
+            z-index: 998;
+            display: none;
+        }
+        .menu-overlay.show { display: block; }
+
+        .hidden { display: none !important; }
+        .back-btn { background: #555; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer;}
+
+        /* نافذة إدخال كلمة المرور العصرية والمتطورة للغاية */
+        .modern-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 20000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modern-modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modern-modal-card {
+            background: rgba(255, 255, 255, 0.95);
+            width: 90%;
+            max-width: 400px;
+            padding: 30px 24px;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            transform: scale(0.85);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-sizing: border-box;
+        }
+        .modern-modal-overlay.active .modern-modal-card {
+            transform: scale(1);
+        }
+        .modern-modal-icon {
+            font-size: 42px;
+            margin-bottom: 16px;
+            display: inline-block;
+            animation: pulseIcon 2s infinite ease-in-out;
+        }
+        @keyframes pulseIcon {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .modern-modal-card h4 {
+            margin: 0 0 10px 0;
+            font-size: 20px;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+        .modern-modal-card p {
+            margin: 0 0 24px 0;
+            font-size: 14px;
+            color: #666;
+            line-height: 1.5;
+        }
+        .modern-input-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        .modern-input-wrapper input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+            letter-spacing: 2px;
+            outline: none;
+            box-sizing: border-box;
+            transition: all 0.2s ease;
+            background: #f8fafc;
+        }
+        .modern-input-wrapper input:focus {
+            border-color: var(--primary-color);
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(26, 35, 126, 0.15);
+        }
+        .modern-modal-actions {
+            display: flex;
+            gap: 12px;
+        }
+        .modern-btn-submit {
+            flex: 2;
+            background: linear-gradient(135deg, var(--primary-color), #3949ab);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(26, 35, 126, 0.2);
+        }
+        .modern-btn-submit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(26, 35, 126, 0.3);
+        }
+        .modern-btn-cancel {
+            flex: 1;
+            background: #f1f5f9;
+            color: #475569;
+            border: none;
+            padding: 14px;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .modern-btn-cancel:hover {
+            background: #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="menu-overlay" id="menuOverlay" onclick="toggleSideMenu()"></div>
+
+<div class="side-menu" id="sideMenu">
+    <div>
+        <h3>📐 خيارات المنصة</h3>
+        
+        <div class="contact-container-top">
+            <p>لديك استفسار أو تود طلب كود تفعيل؟</p>
+            <button class="contact-btn-modern" onclick="window.open('https://wa.me/qr/RDK2GTVS6Z3GC1', '_blank')">
+                <span>📞</span> تواصل مع الأستاذ أيمن
+            </button>
+        </div>
+
+        <p style="color: #666; font-size: 13px; text-align: center; line-height: 1.6;">تطبيق منصة الرياضيات الرقمية المطور للطلاب.</p>
+    </div>
+    
+    <div>
+        <button class="back-btn" style="width: 100%;" onclick="toggleSideMenu()">إغلاق القائمة</button>
+    </div>
+</div>
+
+<div class="math-header" id="headerSection">
+    <div class="math-header-trigger" onclick="toggleSideMenu()">
+        📐
+    </div>
+
+    <h1>منصة الرياضيات الرقمية الحصريّة 📐</h1>
+    <p>كل الفيديوهات معروضة للطلاب وتتطلب تفعيل مخصص لكل هاتف</p>
+</div>
+
+<div class="container" id="mainPage">
+    <div class="search-box">
+        <input type="text" id="searchBar" placeholder="🔍 ابحث عن اسم درس الرياضيات..." oninput="handleSmartSearch(this.value)">
+    </div>
+    
+    <div class="lessons-title" id="lessonsTitleText">🧮 قائمة الدروس الحالية:</div>
+    <div id="videoList"></div>
+</div>
+
+<div class="player-page hidden" id="playerPage">
+    <div class="player-header">
+        <span id="playingTitle" style="font-weight: bold;">اسم الدرس الحالي</span>
+        <button class="back-btn" onclick="closeVideoPlayer()">✖ إغلاق المشاهدة</button>
+    </div>
+    <video class="real-video" id="mainVideo" controls controlsList="nodownload"></video>
+</div>
+
+<div class="container hidden" id="adminPage">
+    <div class="admin-page">
+        <h2>⚙️ لوحة الإدارة وتوليد الصلاحيات</h2>
+
+        <div class="form-group">
+            <input type="text" id="vidTitle" placeholder="اسم درس الرياضيات الجديد">
+            
+            <label for="vidFile" class="file-input-label" id="fileLabel">📁 اضغط هنا لاختيار فيديو من جهازك</label>
+            <input type="file" id="vidFile" accept="video/*" onchange="handleFileSelect(this)">
+            
+            <button class="admin-btn" id="uploadBtn" onclick="addNewVideo()">حفظ وتثبيت الفيديو بالتطبيق</button>
+        </div>
+        <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
+        
+        <h3>🔑 التحكم بكلمات المرور (توليد / إلغاء)</h3>
+        <div class="form-group">
+            <div class="admin-select-wrapper">
+                <select id="videoSelect" onchange="showCurrentKeys()"></select>
+                <button class="delete-video-btn" onclick="deleteVideoEntirely()">حذف الفيديو 🗑️</button>
+            </div>
+            <button class="gen-btn" onclick="generateNewKeyForVideo()">توليد كلمة مرور جديدة لهذا الفيديو ＋</button>
+        </div>
+        <div id="keyList" style="max-height: 200px; overflow-y: auto; margin-bottom: 15px;"></div>
+        
+        <button class="back-btn" style="width:100%;" onclick="exitAdminView()">خروج وإغلاق لوحة الأدمن</button>
+    </div>
+</div>
+
+<!-- هيكل واجهة إدخال كلمة المرور المتقدمة المتوافقة مع الـ APK -->
+<div class="modern-modal-overlay" id="passwordModal">
+    <div class="modern-modal-card">
+        <span class="modern-modal-icon">🔒</span>
+        <h4>تفعيل محتوى الدرس</h4>
+        <p>هذا الدرس محمي؛ يرجى إدخال كود التفعيل المخصص لهاتفك لتشغيله لأول مرة.</p>
+        <div class="modern-input-wrapper">
+            <input type="text" id="modalPasswordInput" placeholder="MATH-XXXXXX" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="modern-modal-actions">
+            <button class="modern-btn-submit" id="modalSubmitBtn">تفعيل وتشغيل 🔓</button>
+            <button class="modern-btn-cancel" onclick="closePasswordModal()">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let videosData = [];
+let tempVideoBlob = null; 
+let db;
+let currentObjectUrls = [];
+let activeActivationVidId = null; // لتتبع الفيديو المستهدف أثناء التفعيل المتطور
+
+const request = indexedDB.open("MathVideosDatabase", 1);
+request.onupgradeneeded = function(e) {
+    db = e.target.result;
+    if (!db.objectStoreNames.contains("videos")) {
+        db.createObjectStore("videos", { keyPath: "id" });
+    }
+    if (!db.objectStoreNames.contains("settings")) {
+        db.createObjectStore("settings", { keyPath: "key" });
+    }
+};
+request.onsuccess = function(e) {
+    db = e.target.result;
+    if (!db.objectStoreNames.contains("settings")) {
+        db.close();
+        const reqUpgrade = indexedDB.open("MathVideosDatabase", db.version + 1);
+        reqUpgrade.onupgradeneeded = function(evt) {
+            let database = evt.target.result;
+            database.createObjectStore("settings", { keyPath: "key" });
+        };
+        reqUpgrade.onsuccess = function(evt) {
+            db = evt.target.result;
+            loadVideosFromDB();
+        };
+        return;
+    }
+    loadVideosFromDB();
+};
+
+// تفعيل ميزة الحفظ الفوري بمجرد الضغط على Enter في حقل الإدخال
+document.getElementById('vidTitle').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        addNewVideo();
+    }
+});
+
+function loadVideosFromDB() {
+    const transaction = db.transaction(["videos"], "readonly");
+    const store = transaction.objectStore("videos");
+    const getAll = store.getAll();
+    getAll.onsuccess = function() {
+        videosData = getAll.result || [];
+        renderStudentLessons(videosData);
+    };
+}
+
+function getDeviceHardwareFingerprint() {
+    let id = localStorage.getItem('embedded_phone_id');
+    if (!id) {
+        id = 'DEV-MATH-' + Math.random().toString(36).substring(2, 11).toUpperCase() + '-' + Date.now().toString().substring(8);
+        localStorage.setItem('embedded_phone_id', id);
+    }
+    return id;
+}
+const deviceFingerprint = getDeviceHardwareFingerprint();
+
+function toggleSideMenu() {
+    document.getElementById('sideMenu').classList.toggle('open');
+    document.getElementById('menuOverlay').classList.toggle('show');
+}
+
+// تعديل الاستدعاء ليقوم بتنظيف وإعادة بناء الكائنات دفعة واحدة بشكل آمن ومستقر
+function saveDataToDevice(callback) {
+    const transaction = db.transaction(["videos"], "readwrite");
+    const store = transaction.objectStore("videos");
+    
+    const clearRequest = store.clear();
+    clearRequest.onsuccess = function() {
+        let count = 0;
+        if(videosData.length === 0) {
+            if(callback) callback();
+            executeUIRefresh();
+            return;
+        }
+        
+        videosData.forEach(vid => {
+            const addRequest = store.add(vid);
+            addRequest.onsuccess = function() {
+                count++;
+                if(count === videosData.length) {
+                    if(callback) callback();
+                    executeUIRefresh();
+                }
+            };
+        });
+    };
+}
+
+function executeUIRefresh() {
+    const query = document.getElementById('searchBar').value;
+    handleSmartSearch(query);
+}
+
+function renderStudentLessons(filteredData) {
+    const list = document.getElementById('videoList');
+    
+    currentObjectUrls.forEach(url => URL.revokeObjectURL(url));
+    currentObjectUrls = [];
+    
+    list.innerHTML = '';
+    
+    if(filteredData.length === 0) {
+        list.innerHTML = '<p style="text-align:center; color:#999; margin-top:20px; grid-column: 1/-1; background:rgba(255,255,255,0.8); padding:15px; border-radius:10px;">لا توجد نتائج تطابق بحثك أو لا توجد دروس مرفوعة.</p>';
+        return;
+    }
+
+    filteredData.forEach(vid => {
+        let videoUrl = "";
+        if (vid.videoData instanceof ArrayBuffer) {
+            const blob = new Blob([vid.videoData], { type: vid.videoType || 'video/mp4' });
+            videoUrl = URL.createObjectURL(blob);
+            currentObjectUrls.push(videoUrl);
+        } else if (vid.videoData instanceof Blob) {
+            videoUrl = URL.createObjectURL(vid.videoData);
+            currentObjectUrls.push(videoUrl);
+        } else {
+            videoUrl = vid.videoData; 
+        }
+
+        // فحص ذكي: هل تم تفعيل هذا الفيديو مسبقاً على هذا الجهاز؟
+        let isAlreadyActivated = false;
+        if (vid.passwordsMap) {
+            for (let key in vid.passwordsMap) {
+                if (vid.passwordsMap[key] === deviceFingerprint) {
+                    isAlreadyActivated = true;
+                    break;
+                }
+            }
+        }
+
+        // بناء شاشة القفل والزر بناءً على حالة التفعيل
+        let lockOverlayHTML = `
+            <div class="lock-overlay">
+                <span style="font-size:30px;">🔒</span>
+                <span>محتوى محمي ومقيد</span>
+            </div>
+        `;
+        let videoClass = "";
+        let buttonHTML = `<button class="play-btn" onclick="verifyPasswordAndPlay('${vid.id}')">إدخال كلمة المرور للتشغيل 🔓</button>`;
+
+        // إذا كان مفتوحاً ومفعلاً، نقوم بإخفاء القفل وجعل الغلاف واضحاً وتغيير شكل الزر
+        if (isAlreadyActivated) {
+            lockOverlayHTML = ""; 
+            videoClass = 'class="unlocked-preview"';
+            buttonHTML = `<button class="play-btn unlocked-btn" onclick="verifyPasswordAndPlay('${vid.id}')">تشغيل الدرس مباشرة 🔓 (مفعّل)</button>`;
+        }
+
+        list.innerHTML += `
+            <div class="video-card">
+                <h3>${vid.title}</h3>
+                <div class="video-preview-container">
+                    <video src="${videoUrl}" ${videoClass}></video>
+                    ${lockOverlayHTML}
+                </div>
+                ${buttonHTML}
+            </div>
+        `;
+    });
+}
+
+function handleFileSelect(input) {
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        document.getElementById('fileLabel').innerText = `⏳ جاري فحص وتجهيز الملف: ${file.name}`;
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            tempVideoBlob = {
+                buffer: e.target.result,
+                type: file.type
+            };
+            document.getElementById('fileLabel').innerText = `✅ جاهز للحفظ الفوري: ${file.name}`;
+        };
+        reader.readAsArrayBuffer(file);
+    }
+}
+
+function handleSmartSearch(value) {
+    const cleanValue = value.trim();
+
+    if (cleanValue === "12344321@1") {
+        document.getElementById('searchBar').value = '';
+        document.getElementById('mainPage').classList.add('hidden');
+        document.getElementById('headerSection').classList.add('hidden');
+        document.getElementById('adminPage').classList.remove('hidden');
+        setupAdminSelectOptions();
+        return;
+    }
+
+    const filtered = videosData.filter(video => 
+        video.title.toLowerCase().includes(cleanValue.toLowerCase())
+    );
+    renderStudentLessons(filtered);
+}
+
+// ترحيل وحفظ مباشر ومستقل في IndexedDB فوراً لمنع تعليق الموارد العشوائية
+function addNewVideo() {
+    const title = document.getElementById('vidTitle').value.trim();
+    if(!title || !tempVideoBlob) return alert("الرجاء تحديد اسم الدرس واختيار ملف الفيديو أولاً!");
+    
+    const newVideo = { 
+        id: 'vid_' + Date.now(), 
+        title: title, 
+        videoData: tempVideoBlob.buffer, 
+        videoType: tempVideoBlob.type,
+        passwordsMap: {} 
+    };
+    
+    const transaction = db.transaction(["videos"], "readwrite");
+    const store = transaction.objectStore("videos");
+    const addReq = store.add(newVideo);
+    
+    addReq.onsuccess = function() {
+        videosData.push(newVideo);
+        setupAdminSelectOptions();
+        executeUIRefresh();
+        
+        document.getElementById('vidTitle').value = '';
+        document.getElementById('fileLabel').innerText = "📁 اضغط هنا لاختيار فيديو من جهازك";
+        document.getElementById('vidFile').value = "";
+        tempVideoBlob = null;
+        alert("✅ تم ترحيل الفيديو ذو الدقة العالية وحفظه بمساحة فائقة النظير!");
+    };
+
+    addReq.onerror = function() {
+        alert("❌ حدث خطأ أثناء الحفظ، يرجى إعادة محاولة رفع الملف.");
+    };
+}
+
+function setupAdminSelectOptions() {
+    const select = document.getElementById('videoSelect');
+    select.innerHTML = '';
+    
+    if(videosData.length === 0) {
+        document.getElementById('keyList').innerHTML = '';
+        return;
+    }
+    
+    videosData.forEach(v => {
+        select.innerHTML += `<option value="${v.id}">${v.title}</option>`;
+    });
+    showCurrentKeys();
+}
+
+function deleteVideoEntirely() {
+    const id = document.getElementById('videoSelect').value;
+    if(!id) return alert("لا يوجد أي فيديو لتحديده وحذفه!");
+    
+    const videoIndex = videosData.findIndex(v => v.id === id);
+    if(videoIndex === -1) return;
+    
+    if(confirm(`⚠️ هل أنت متأكد تماماً من حذف فيديو "${videosData[videoIndex].title}" بشكل نهائي؟ سيتم مسح الفيديو وجميع الأكواد المرتبطة به.`)) {
+        videosData.splice(videoIndex, 1);
+        saveDataToDevice(function() {
+            setupAdminSelectOptions();
+            alert("🗑️ تم حذف الفيديو بالكامل بنجاح.");
+        });
+    }
+}
+
+function generateNewKeyForVideo() {
+    const id = document.getElementById('videoSelect').value;
+    if(!id) return alert("الرجاء رفع فيديو أولاً لتتمكن من توليد أكواد له!");
+    
+    const video = videosData.find(v => v.id === id);
+    
+    const pool = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let generatedKey = "MATH-";
+    for (let i = 0; i < 6; i++) {
+        generatedKey += pool.charAt(Math.floor(Math.random() * pool.length));
+    }
+    
+    video.passwordsMap[generatedKey] = ""; 
+    saveDataToDevice(function() {
+        showCurrentKeys();
+    });
+}
+
+function copyKeyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        alert("📋 تم نسخ كود التفعيل بنجاح: " + text);
+    }).catch(err => {
+        alert("لم نتمكن من النسخ التلقائي، الكود هو: " + text);
+    });
+}
+
+function showCurrentKeys() {
+    const id = document.getElementById('videoSelect').value;
+    const keyList = document.getElementById('keyList');
+    keyList.innerHTML = '';
+    
+    if(!id) return;
+    const video = videosData.find(v => v.id === id);
+    
+    if (!video || Object.keys(video.passwordsMap).length === 0) {
+        keyList.innerHTML = '<p style="color:#777; text-align:center;">لا توجد كلمات مرور مولدة لهذا الفيديو بعد.</p>';
+        return;
+    }
+    
+    for (let key in video.passwordsMap) {
+        let isUsed = video.passwordsMap[key] !== "";
+        let statusText = isUsed ? `<span style="color:red; font-weight:bold;">🔒 مفعّل</span>` : `<span style="color:green; font-weight:bold;">🔓 جاهز</span>`;
+        
+        keyList.innerHTML += `
+            <div class="key-item">
+                <div>🔑 <b>${key}</b> - ${statusText}</div>
+                <div class="key-actions">
+                    <button class="copy-key-btn" onclick="copyKeyToClipboard('${key}')">📋 نسخ الكود</button>
+                    <button class="delete-key-btn" onclick="deleteKeyFromVideo('${video.id}', '${key}')">حذف ✖</button>
+                </div>
+            </div>
+        `;
+    }
+}
+
+function deleteKeyFromVideo(vidId, keyToDelete) {
+    if(confirm("هل أنت متأكد من إلغاء كلمة المرور هذه؟ سيتم قفل الفيديو عند الطالب المرتبط بها فوراً.")) {
+        const video = videosData.find(v => v.id === vidId);
+        delete video.passwordsMap[keyToDelete]; 
+        saveDataToDevice(function() {
+            showCurrentKeys();
+        });
+    }
+}
+
+/* دوال إضافية للتحكم بالنافذة المتطورة */
+function openPasswordModal(vidId) {
+    activeActivationVidId = vidId;
+    const modal = document.getElementById('passwordModal');
+    const input = document.getElementById('modalPasswordInput');
+    input.value = '';
+    modal.classList.add('active');
+    setTimeout(() => input.focus(), 200);
+}
+
+function closePasswordModal() {
+    document.getElementById('passwordModal').classList.remove('active');
+    activeActivationVidId = null;
+}
+
+// تنفيذ عملية تفعيل الكود بشكل مدمج ومتطور للغاية لتجاوز الـ Prompt القديم
+document.getElementById('modalSubmitBtn').addEventListener('click', executeModernActivation);
+document.getElementById('modalPasswordInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        executeModernActivation();
+    }
+});
+
+function executeModernActivation() {
+    if (!activeActivationVidId) return;
+    
+    const video = videosData.find(v => v.id === activeActivationVidId);
+    const userPassword = document.getElementById('modalPasswordInput').value.trim();
+    
+    if (!userPassword) {
+        alert("الرجاء إدخال كود التفعيل أولاً!");
+        return;
+    }
+
+    if (video.passwordsMap.hasOwnProperty(userPassword)) {
+        let savedDevice = video.passwordsMap[userPassword];
+        
+        if (!savedDevice || savedDevice === "") {
+            video.passwordsMap[userPassword] = deviceFingerprint;
+            saveDataToDevice(function() {
+                closePasswordModal();
+                openVideoPlayer(video);
+            });
+        } else if (savedDevice === deviceFingerprint) {
+            closePasswordModal();
+            openVideoPlayer(video);
+        } else {
+            alert("⚠️ هذا الكود مستخدم ومقفل على هاتف آخر! لا يمكن تشغيله هنا.");
+        }
+    } else {
+        alert("❌ كلمة المرور غير صحيحة، أو قام الأستاذ بإلغائها وتعطيلها!");
+    }
+}
+
+function verifyPasswordAndPlay(vidId) {
+    const video = videosData.find(v => v.id === vidId);
+    
+    // أولاً: فحص ما إذا كان هذا الجهاز قد قام بتفعيل هذا الفيديو مسبقاً
+    let alreadyActivated = false;
+    for (let key in video.passwordsMap) {
+        if (video.passwordsMap[key] === deviceFingerprint) {
+            alreadyActivated = true;
+            break;
+        }
+    }
+
+    // إذا كان مفعلاً مسبقاً على نفس الهاتف، يفتح فوراً دون طلب كلمة المرور
+    if (alreadyActivated) {
+        openVideoPlayer(video);
+        return;
+    }
+
+    // استدعاء واجهة الطلب المتطورة والعصرية بدلاً من نافذة المتصفح التقليدية
+    openPasswordModal(vidId);
+}
+
+function openVideoPlayer(video) {
+    document.getElementById('playerPage').classList.remove('hidden');
+    document.getElementById('playingTitle').innerText = video.title;
+    
+    let videoUrl = "";
+    if (video.videoData instanceof ArrayBuffer) {
+        const blob = new Blob([video.videoData], { type: video.videoType || 'video/mp4' });
+        videoUrl = URL.createObjectURL(blob);
+    } else if (video.videoData instanceof Blob) {
+        videoUrl = URL.createObjectURL(video.videoData);
+    } else {
+        videoUrl = video.videoData;
+    }
+    
+    document.getElementById('mainVideo').src = videoUrl;
+    document.getElementById('mainVideo').play();
+
+    // منع القائمة المنسدلة وزر الفأرة الأيمن لحماية الفيديو من التحميل والتنزيل عبر الإضافات الخارجية
+    document.getElementById('mainVideo').addEventListener('contextmenu', e => e.preventDefault());
+}
+
+function closeVideoPlayer() {
+    document.getElementById('mainVideo').pause();
+    document.getElementById('playerPage').classList.add('hidden');
+}
+
+function exitAdminView() {
+    document.getElementById('adminPage').classList.add('hidden');
+    document.getElementById('mainPage').classList.remove('hidden');
+    document.getElementById('headerSection').classList.remove('hidden');
+    document.getElementById('searchBar').value = '';
+    renderStudentLessons(videosData);
+}
+</script>
+</body>
+</html>
